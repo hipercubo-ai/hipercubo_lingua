@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>hipercubo_lingua.js · which language is this?</title>
+<style>
+  body { font-family: Inter, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; background: #faf9f5; color: #1f1e1d;
+    max-width: 920px; margin: 48px auto; padding: 0 22px; line-height: 1.55; }
+  h1 { font-size: 30px; margin: 0 0 6px; letter-spacing: -0.02em; }
+  h3 { margin: 36px 0 12px; }
+  .muted { color: #8a8880; }
+  .grid { display: grid; grid-template-columns: 1.4fr 1fr; gap: 26px; margin-top: 24px; align-items: start; }
+  textarea { width: 100%; box-sizing: border-box; min-height: 260px; font: inherit; font-size: 17px; line-height: 1.5;
+    padding: 14px 16px; border: 1px solid #e4e2da; border-radius: 12px; background: #fff; resize: vertical; }
+  .card { background: #fff; border: 1px solid #e4e2da; border-radius: 12px; padding: 18px 20px; }
+  .card + .card { margin-top: 14px; }
+  .label { font-size: 13px; color: #8a8880; }
+  .top { font-size: 30px; font-weight: 600; letter-spacing: -0.02em; }
+  .top.small { font-size: 22px; }
+  .meta { font-size: 13px; color: #8a8880; margin-bottom: 12px; }
+  .row { display: grid; grid-template-columns: 92px 1fr 52px; gap: 10px; align-items: center; font-size: 14px; margin: 7px 0; }
+  .track { height: 10px; background: #f0eee8; border-radius: 5px; overflow: hidden; }
+  .fill { height: 100%; background: #D85A30; border-radius: 5px; }
+  .v { text-align: right; font-variant-numeric: tabular-nums; }
+  .note { font-size: 12.5px; color: #8a8880; border-top: 1px solid #f0eee8; margin-top: 12px; padding-top: 10px; line-height: 1.6; }
+  .samples { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+  button { font: inherit; font-size: 13px; border: 1px solid #e4e2da; background: #fff; border-radius: 99px; padding: 4px 12px; cursor: pointer; }
+  button:hover { border-color: #1f1e1d; }
+  pre { background: #1f1e1d; color: #f0eee8; border-radius: 12px; padding: 16px 18px; font-size: 13px; white-space: pre-wrap; overflow-wrap: anywhere; }
+  @media (max-width: 760px) { .grid { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<h1>hipercubo_lingua.js</h1>
+<div class="muted">Which language is this? One neuron (an 8D hypercube), one face per language, one file, no dependencies.</div>
+
+<div class="grid">
+  <div>
+    <textarea id="t" spellcheck="false" aria-label="Text"></textarea>
+    <div class="samples" id="samples"></div>
+  </div>
+  <div>
+    <div class="card">
+      <div class="label">hipercubo_lingua.js · 16 languages</div>
+      <div class="top" id="rH">…</div>
+      <div class="meta" id="mH"></div>
+      <div id="bars"></div>
+    </div>
+    <div class="card">
+      <div class="label">MediaPipe Language Detector · 110 languages</div>
+      <div class="top small" id="rM">loading…</div>
+      <div class="meta" id="tM"></div>
+      <div class="note" id="mM"></div>
+    </div>
+  </div>
+</div>
+
+<h3>Use it</h3>
+<pre>&lt;script src="hipercubo_lingua.js"&gt;&lt;/script&gt;
+&lt;script&gt;
+  const r = HipercuboLingua.detect("the cat climbed onto the roof");
+  // r.language → "en", r.name → "English", r.confidence, r.all
+&lt;/script&gt;</pre>
+
+<script src="hipercubo_lingua.js"></script>
+<script type="module">
+  const SAMPLES = {
+    English: "the cat climbed onto the roof",
+    Portuguese: "o gato subiu no telhado",
+    Spanish: "el gato se subió al tejado",
+    French: "le chat est monté sur le toit",
+    Italian: "il gatto è salito sul tetto",
+    German: "die Katze kletterte auf das Dach",
+    Dutch: "de kat klom op het dak",
+    Polish: "kot wspiął się na dach",
+    Turkish: "kedi çatıya tırmandı",
+    Swahili: "paka alipanda juu ya paa",
+    Russian: "кошка забралась на крышу",
+    Bulgarian: "котката се качи на покрива",
+    Greek: "η γάτα ανέβηκε στη στέγη",
+    Arabic: "صعدت القطة إلى السطح",
+    Hindi: "बिल्ली छत पर चढ़ गई",
+    Japanese: "猫が屋根に登った",
+  };
+  const t = document.getElementById("t");
+  const $ = id => document.getElementById(id);
+  const kb = b => b > 1e6 ? (b / 1e6).toFixed(2) + " MB" : Math.round(b / 1e3) + " KB";
+  const pct = p => (p * 100).toFixed(1) + "%";
+  // bytes that went over the network for the resources whose URL matches
+  const transferred = match => performance.getEntriesByType("resource").filter(r => match(r.name))
+    .reduce((s, r) => s + (r.transferSize || r.encodedBodySize || 0), 0);
+  // names for the 16 codes the hypercube knows; anything else shows its ISO code
+  const NAMES = Object.fromEntries(HipercuboLingua.detect("a").all.map(r => [r.language, r.name]));
+  const name = c => NAMES[c] || c;
+  const MP_MODEL = "https://storage.googleapis.com/mediapipe-models/language_detector/language_detector/float32/latest/language_detector.tflite";
+  // file size as served (Content-Length of a HEAD request)
+  const size = async url => { try { return +(await fetch(url, { method: "HEAD" })).headers.get("content-length") || 0; } catch { return 0; } };
+  const SIZE = { hipercubo: 0, model: 0 };
+  let mp = null, mpError = null;
+
+  for (const [lang, text] of Object.entries(SAMPLES)) {
+    const b = document.createElement("button");
+    b.textContent = lang;
+    b.onclick = () => { t.value = text; run(); };
+    $("samples").appendChild(b);
+  }
+
+  function hipercubo(text) {
+    const t0 = performance.now(), r = HipercuboLingua.detect(text), ms = performance.now() - t0;
+    $("rH").textContent = r.name;
+    $("mH").textContent = `${pct(r.confidence)} · ${ms.toFixed(2)} ms · file ${kb(SIZE.hipercubo)}, no runtime`;
+    $("bars").innerHTML = r.all.slice(0, 5).map(x =>
+      `<div class="row"><span>${x.name}</span><div class="track"><div class="fill" style="width:${(x.p * 100).toFixed(1)}%"></div></div><span class="v">${pct(x.p)}</span></div>`).join("");
+  }
+  function mediapipe(text) {
+    if (mpError) { $("rM").textContent = "could not load"; $("tM").textContent = mpError; return; }
+    if (!mp) return;
+    const t0 = performance.now(), r = mp.detect(text).languages, ms = performance.now() - t0;
+    $("rM").textContent = r.length ? name(r[0].languageCode) : "und (unsure)";
+    $("tM").textContent = (r.length ? `${pct(r[0].probability)} · ` : "") + `${ms.toFixed(2)} ms` +
+      (r.length > 1 ? " · then " + r.slice(1, 3).map(l => `${name(l.languageCode)} ${pct(l.probability)}`).join(", ") : "");
+    const runtime = transferred(n => n.includes("@mediapipe/tasks-text"));
+    $("mM").textContent = `model ${kb(SIZE.model)} + runtime (JS + WASM) ${kb(runtime)} transferred`;
+  }
+
+  function run() {
+    const x = t.value;
+    if (!x.trim()) { $("rH").textContent = "…"; $("bars").innerHTML = ""; return; }
+    hipercubo(x); mediapipe(x);
+  }
+  t.addEventListener("input", run);
+  size("hipercubo_lingua.js").then(v => { SIZE.hipercubo = v; run(); });
+  size(MP_MODEL).then(v => { SIZE.model = v; run(); });
+  t.value = SAMPLES.English;
+  run();
+
+  try {
+    const BASE = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-text@0.10.14";
+    const { LanguageDetector, FilesetResolver } = await import(`${BASE}/+esm`);
+    const fs = await FilesetResolver.forTextTasks(`${BASE}/wasm`);
+    mp = await LanguageDetector.createFromOptions(fs, { baseOptions: { modelAssetPath: MP_MODEL } });
+  } catch (e) { mpError = String(e.message || e); }
+  run();
+</script>
+</body>
+</html>
