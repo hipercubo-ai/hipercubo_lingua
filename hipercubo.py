@@ -17,7 +17,7 @@ lands, and the cells learn where to send the energy that lands on them.
 
     python3 hipercubo.py        # checks that energy is conserved
 
-Same neuron as https://github.com/patrick-mns/hipercubo
+Same neuron as https://github.com/hipercubo-ai/hipercubo
 """
 import torch
 import torch.nn as nn

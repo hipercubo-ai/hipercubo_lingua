@@ -3,7 +3,7 @@
 > **Preview.** An early version of the idea: the code, the numbers and the API may still change.
 
 Language detection with a single
-[Hipercubo](https://github.com/patrick-mns/hipercubo) neuron: the first
+[Hipercubo](https://github.com/hipercubo-ai/hipercubo) neuron: the first
 application of the idea.
 
 An 8D hypercube has 256 cells and 16 faces: one face per language. Each piece
@@ -79,4 +79,4 @@ python3 language.py export                         # builds lib/hipercubo_lingua
 ```
 
 `hipercubo.py` is the neuron, the same one as in the
-[hipercubo](https://github.com/patrick-mns/hipercubo) repository.
+[hipercubo](https://github.com/hipercubo-ai/hipercubo) repository.
