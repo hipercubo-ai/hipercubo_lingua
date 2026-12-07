@@ -67,13 +67,20 @@ neuron stays the same.
 
 ## Run
 
-Download `train.csv`, `valid.csv` and `test.csv` from
+The trained model, `model-16.pt` (7.7 MB, 96.0% on the test set), is in the
+repository, so `predict` works right after cloning:
+
+```bash
+pip install torch numpy
+python3 language.py predict "the cat climbed onto the roof"
+```
+
+To train it again, download `train.csv`, `valid.csv` and `test.csv` from
 [papluca/language-identification](https://huggingface.co/datasets/papluca/language-identification)
 into `data/` and:
 
 ```bash
-pip install torch numpy
-python3 language.py train                          # ~3 min on CPU
+python3 language.py train                          # ~3 min on CPU → model-16.pt
 python3 language.py predict "the cat climbed onto the roof"
 python3 language.py export                         # builds lib/hipercubo_lingua.js
 ```

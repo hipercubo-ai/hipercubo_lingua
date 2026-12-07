@@ -1,4 +1,5 @@
 data/
 *.pt
+!/model-16.pt
 __pycache__/
 .DS_Store
